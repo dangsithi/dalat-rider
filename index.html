@@ -43,6 +43,8 @@ h1{font-size:clamp(2.6rem,7vw,5.6rem);font-weight:800;letter-spacing:-.035em;lin
 #profile{display:block;width:100%;height:clamp(230px,34vw,400px);margin-top:-20px}
 @media(min-width:900px){#profile{margin-top:-190px;pointer-events:none}.hero-copy{position:relative;z-index:1}}
 
+#bike{transition:opacity .5s}
+
 /* Cung đường */
 .route{background:var(--pine);color:#eef6f3;padding-block:20px clamp(56px,7vw,88px)}
 .stops{display:grid;grid-template-columns:repeat(6,1fr);gap:0;border-bottom:1px solid #3c6a5d}
@@ -257,25 +259,50 @@ function draw(){
   <path d="${line.replace(/^M[^L]*(L[^L]*){19}L/,"M")}" fill="none" stroke="#f8fbfa" stroke-width="3"/>
   <rect y="${H-60}" width="${W}" height="60" fill="url(#f)"/>
   ${STOPS.map(s=>`<circle cx="${X(s.km)}" cy="${Y(s.km)}" r="5" fill="#f7b916" stroke="#12302c" stroke-width="2"/>`).join("")}
-  <g id="bike"><g stroke="#12302c" stroke-linecap="round" stroke-linejoin="round" fill="none">
-    <circle cx="-15" cy="-8" r="7" stroke-width="3.5"/><circle cx="16" cy="-8" r="7" stroke-width="3.5"/>
+  <g id="bike"><g id="riders"><g stroke="#12302c" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    ${[-15,16].map(x=>`<g transform="translate(${x} -8)"><g class="wheel"><circle r="7" stroke-width="3.5"/><path d="M-6 0H6M0-6V6" stroke-width="1.2"/></g></g>`).join("")}
     <path d="M-15-8L-6-17H6L16-8L11-25L16-27" stroke-width="3"/><path d="M-18-20H4L8-15L0-10H-7Z" fill="#c8392b" stroke="none"/>
     <path d="M0-21L3-34L13-26M0-21L6-16L4-9" stroke-width="5" stroke="#1b5f6b"/><path d="M-11-21L-9-35L1-28M-11-21L-4-16L-5-9" stroke-width="5" stroke="#f7b916"/></g>
-    <circle cx="5" cy="-41" r="5.5" fill="#f8fbfa" stroke="#12302c" stroke-width="2"/><circle cx="-8" cy="-42" r="5.5" fill="#c8392b" stroke="#12302c" stroke-width="2"/></g>`;
+    <circle cx="5" cy="-41" r="5.5" fill="#f8fbfa" stroke="#12302c" stroke-width="2"/><circle cx="-8" cy="-42" r="5.5" fill="#c8392b" stroke="#12302c" stroke-width="2"/></g></g>`;
   place(pos);
 }
+const LAP = 32000;  // thời gian chạy hết cung đường (mili giây), tăng lên thì xe chạy chậm hơn
+const still = matchMedia("(prefers-reduced-motion:reduce)");
+const slope = km => Math.atan2(geo.Y(km+2)-geo.Y(km-2), geo.X(km+2)-geo.X(km-2));
+let flip = false, spin = 0, hold = 1000, trip = null, leaving = false, last = 0, onScreen = true;
 function place(km){
-  pos = km; const {X,Y} = geo, a = Math.atan2(Y(km+2)-Y(km-2), X(km+2)-X(km-2))*180/Math.PI;
-  $("#bike").setAttribute("transform",`translate(${X(km)} ${Y(km)}) rotate(${Math.max(-42,Math.min(20,a))}) scale(${innerWidth<600?.8:1.15})`);
+  const {X,Y} = geo, size = innerWidth<600 ? .8 : 1.15, a = slope(km)*180/Math.PI;
+  spin += Math.hypot(X(km)-X(pos), Y(km)-Y(pos)) / (7*size) * 180/Math.PI;
+  pos = km;
+  $("#bike").setAttribute("transform",`translate(${X(km)} ${Y(km)}) rotate(${Math.max(-42,Math.min(20,a))}) scale(${flip?-size:size} ${size})`);
+  $("#riders").setAttribute("transform",`translate(0 ${Math.sin(spin/70)*.5})`);
+  document.querySelectorAll(".wheel").forEach(w=>w.setAttribute("transform",`rotate(${spin%360})`));
+}
+function tick(t){
+  raf = requestAnimationFrame(tick);
+  const dt = Math.min(50, t-last); last = t;
+  if (trip) {                       // khách bấm vào một điểm dừng
+    trip.t += dt; const p = Math.min(1,trip.t/trip.ms), e = p<.5 ? 2*p*p : 1-(2-2*p)**2/2;
+    place(trip.from+(trip.to-trip.from)*e);
+    if (p===1) { trip = null; hold = 3500; }
+  } else if (hold > 0) hold -= dt;
+  else if (leaving) { leaving = false; pos = 0; place(0); $("#bike").style.opacity = 1; hold = 900; }
+  else if (pos >= 170) { leaving = true; $("#bike").style.opacity = 0; hold = 600; }
+  else {                            // tự chạy, lên dốc thì chậm lại
+    flip = false; place(Math.min(170, pos + dt*170/LAP*Math.cos(slope(pos))));
+    if (pos >= 170) hold = 2500;
+  }
+}
+function run(){
+  cancelAnimationFrame(raf);
+  if (onScreen && !still.matches) { last = performance.now(); raf = requestAnimationFrame(tick); }
 }
 function ride(to,ms){
-  cancelAnimationFrame(raf);
-  if (!ms || matchMedia("(prefers-reduced-motion:reduce)").matches) return place(to);
-  const from = pos; let t0;
-  const step = t => { t0 ??= t; const p=Math.min(1,(t-t0)/ms), e=p<.5?2*p*p:1-(2-2*p)**2/2; place(from+(to-from)*e); if(p<1) raf=requestAnimationFrame(step); };
-  raf = requestAnimationFrame(step);
+  leaving = false; $("#bike").style.opacity = 1; flip = to < pos;
+  if (!ms || still.matches) { flip = false; return place(to); }
+  trip = {from:pos, to, ms, t:0};
 }
-function select(i,ms=1100){
+function select(i,ms=1600){
   const s = STOPS[i];
   document.querySelectorAll("#stops button").forEach((b,j)=>b.setAttribute("aria-pressed",j===i));
   $("#stopInfo").innerHTML = `<div class="altitude">${bi([s.alt.toLocaleString("vi-VN")+" m",s.alt.toLocaleString("en-US")+" m"])}<small>${bi(["so với mực nước biển","above sea level"])}</small></div><div><h3>${bi(s.name)}</h3><p>${bi(s.text)}</p></div>`;
@@ -318,7 +345,9 @@ form.onsubmit = async e => {
   out.textContent = (ok ? ["Đã chép tin nhắn. Hãy dán vào khung chat Zalo:","Message copied. Paste it into the Zalo chat:"] : ["Hãy chép tin nhắn này vào khung chat Zalo:","Copy this message into the Zalo chat:"])[l]+"\n\n"+msg;
 };
 
-draw(); select(0,0);
+draw(); select(0,0); run();
+still.addEventListener("change",run);
+new IntersectionObserver(e=>{ onScreen = e.at(-1).isIntersecting; run(); }).observe($("#profile"));
 let lastW = innerWidth; addEventListener("resize",()=>{ if(innerWidth!==lastW){ lastW=innerWidth; draw(); } });
 </script>
 </body>
