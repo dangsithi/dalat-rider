@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Biển Lên Ngàn | Xe máy có tài xế Phan Thiết – Đà Lạt</title>
 <meta name="description" content="Đi xe máy cùng tài xế bản địa từ Phan Thiết, Mũi Né lên Đà Lạt. Motorbike rides with a local driver from Mui Ne to Da Lat.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dangsithi.github.io/bien-len-ngan/">
+<meta property="og:title" content="Biển Lên Ngàn: xe máy có tài xế Phan Thiết – Đà Lạt">
+<meta property="og:description" content="Tài xế bản địa đón bạn ở Phan Thiết hoặc Mũi Né và chở lên Đà Lạt. Thích chỗ nào thì dừng chỗ đó.">
+<meta property="og:image" content="https://dangsithi.github.io/bien-len-ngan/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="vi_VN">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -30,7 +39,7 @@ section.block{padding-block:clamp(56px,8vw,104px)}
 .btn.alt{background:var(--pine);color:#fff}.btn.alt:hover{background:var(--pine2)}
 
 /* Mở đầu */
-.hero{background:linear-gradient(#a9d3da,#dcebe6 62%,#f7e7bd);display:flex;flex-direction:column}
+.hero{background:linear-gradient(var(--s1,#a9d3da),var(--s2,#dcebe6) 62%,var(--s3,#f7e7bd));display:flex;flex-direction:column}
 .top{display:flex;align-items:center;gap:28px;padding-block:18px}
 .brand{font:800 1.3rem var(--display);text-decoration:none;margin-right:auto;white-space:nowrap}
 .top nav{display:flex;gap:26px}.top nav a{text-decoration:none;font-weight:500}.top nav a:hover{text-decoration:underline;text-underline-offset:5px}
@@ -43,7 +52,12 @@ h1{font-size:clamp(2.6rem,7vw,5.6rem);font-weight:800;letter-spacing:-.035em;lin
 #profile{display:block;width:100%;height:clamp(230px,34vw,400px);margin-top:-20px}
 @media(min-width:900px){#profile{margin-top:-190px;pointer-events:none}.hero-copy{position:relative;z-index:1}}
 
-#bike{transition:opacity .5s}
+#bike,#altTag{transition:opacity .5s}
+#altTag{font:800 17px var(--display);fill:var(--ink);stroke:#f8fbfa;stroke-width:4px;paint-order:stroke;stroke-linejoin:round;text-anchor:middle}
+.boat{animation:bob 3.2s ease-in-out infinite alternate}.mist{animation:drift 14s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(-1px) rotate(-4deg)}to{transform:translateY(2px) rotate(4deg)}}
+@keyframes drift{from{transform:translateX(-14px)}to{transform:translateX(18px)}}
+@media(prefers-reduced-motion:reduce){.boat,.mist{animation:none}}
 
 /* Cung đường */
 .route{background:var(--pine);color:#eef6f3;padding-block:20px clamp(56px,7vw,88px)}
@@ -247,47 +261,73 @@ function elev(km){
 let pos = 0, geo, raf;
 function draw(){
   const svg = $("#profile"), W = svg.clientWidth, H = svg.clientHeight, sea = H-34;
-  const x0 = W*.09, span = W*.83, X = km => x0 + km/170*span, Y = km => sea - elev(km)/1500*(H-105);
+  const x0 = W*.09, span = W*.83, X = km => x0 + km/170*span, Y = km => sea - elev(km)/1500*(H-125);
   geo = {X,Y};
   svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
   const ridge = (amp,seed) => { let d=`M0 ${H}`; for(let i=0;i<=80;i++){const t=i/80, n=Math.sin(t*11+seed)*.5+Math.sin(t*23+seed*2)*.28+Math.sin(t*47+seed)*.1; d+=`L${t*W} ${sea-Math.max(0,(t-.12))*H*amp*(1+n*.32)}`;} return d+`L${W} ${H}Z`; };
+  const z = W<600 ? .72 : 1.1, at = (km,dy,k,body) => `<g transform="translate(${X(km)} ${Y(km)+dy}) scale(${(z*k).toFixed(2)})">${body}</g>`;
+  const palm = `<path d="M0 2C1-12 3-22 7-32" stroke="#6b4a2b" stroke-width="3" fill="none"/><path d="M7-32C-1-39-9-37-13-29M7-32C2-42-5-45-11-43M7-32C13-42 20-42 25-36M7-32C15-35 21-31 22-23M7-32C5-27 1-23-4-21" stroke="#2f7a4f" stroke-width="4" stroke-linecap="round" fill="none"/>`;
+  const pine = `<path d="M-1.5 3V-8H1.5V3Z" fill="#4b3524"/><path d="M0-46L8-30H4L11-18H6L13-6H-13L-6-18H-11L-4-30H-8Z" fill="#1c5140"/>`;
+  const coffee = `<path d="M-8 4C-11-5-4-10 0-9C5-11 11-4 8 4Z" fill="#5c9a55"/><path d="M-8 4C-6 1 6 1 8 4Z" fill="#3b7443"/><circle cx="-3" cy="-3" r="1.3" fill="#e0523a"/><circle cx="3.5" cy="-4" r="1.3" fill="#e0523a"/>`;
+  const boat = `<g class="boat"><path d="M-10-5H10C9 3 5 5 0 5S-9 3-10-5Z" fill="#8a5a2b"/><path d="M-10-5H10" stroke="#e3b75a" stroke-width="2.5" stroke-linecap="round"/><path d="M0-6V-13" stroke="#c8392b" stroke-width="5" stroke-linecap="round"/><path d="M-7-15L0-21L7-15Z" fill="#f3dfae"/></g>`;
+  const falls = `<path d="M-24 2L-15-3L0-1L14-3L25 2L22 30L-21 30Z" fill="#0f352b"/><path d="M-15 0V26M-9-1V28M-3 0V27M4-1V28M10-1V25M17 1V27" stroke="#e8f6f6" stroke-width="3.6" stroke-linecap="round"/><path d="M-19 13H-12M-6 11H1M7 14H14" stroke="#0f352b" stroke-width="2"/><ellipse cy="31" rx="29" ry="5" fill="#5fb0b5"/><path d="M-18 30H-4M3 32H17" stroke="#e8f6f6" stroke-width="1.6" stroke-linecap="round"/>`;
+  const step = W<600 ? 2 : 1;   // màn hình nhỏ thì vẽ thưa hơn
+  const pines = [147,150,153.5,157,164,167,173,176,179,182,185,188].filter((_,i)=>i%step===0).map((k,i)=>at(k,2,.8+(i*37%5)/10,pine)).join("");
+  const farm = [0,1,2].map(row=>[...Array(9)].map((_,i)=>i%step?"":at(84+i*3.2+row*1.5,16+row*15*z,.8+row*.12,coffee)).join("")).join("");
   let line=""; for(let k=-20;k<=190;k+=1) line += (line?"L":"M")+X(k).toFixed(1)+" "+Y(k).toFixed(1);
-  svg.innerHTML = `<defs><linearGradient id="g"><stop offset=".08" stop-color="#e3b75a"/><stop offset=".3" stop-color="#7e9a56"/><stop offset=".5" stop-color="#2f6b4f"/><stop offset="1" stop-color="#174639"/></linearGradient><linearGradient id="f" x2="0" y2="1"><stop offset="0" stop-color="#12382f" stop-opacity="0"/><stop offset="1" stop-color="#12382f"/></linearGradient></defs>
+  svg.innerHTML = `<defs><linearGradient id="g"><stop offset=".08" stop-color="#e3b75a"/><stop offset=".3" stop-color="#7e9a56"/><stop offset=".5" stop-color="#2f6b4f"/><stop offset="1" stop-color="#174639"/></linearGradient><radialGradient id="m"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="h"><stop offset=".3" stop-color="#fff3c4" stop-opacity=".8"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient><linearGradient id="f" x2="0" y2="1"><stop offset="0" stop-color="#12382f" stop-opacity="0"/><stop offset="1" stop-color="#12382f"/></linearGradient></defs>
+  <g id="sun"><circle r="${46*z}" fill="url(#h)"/><circle r="${19*z}" fill="#ffd25a"/></g>
   <path d="${ridge(.86,1.4)}" fill="#a5c7c4"/><path d="${ridge(.66,3.1)}" fill="#7dadA5"/>
   <rect y="${sea}" width="${X(12)}" height="34" fill="#1b7f8c"/>
+  ${at(-11,sea-Y(-11)+1,.9,boat)}${at(5,0,1,palm)}${at(9,0,.75,palm)}${pines}
   <path d="${line}L${W} ${H}L${X(-20)} ${H}Z" fill="url(#g)"/>
   <path d="${line.replace(/^M[^L]*(L[^L]*){19}L/,"M")}" fill="none" stroke="#f8fbfa" stroke-width="3"/>
   <rect y="${H-60}" width="${W}" height="60" fill="url(#f)"/>
+  ${farm}${at(132,9,.8,falls)}
+  <g class="mist"><ellipse cx="${X(160)}" cy="${Y(160)+14}" rx="${W*.09}" ry="${13*z}" fill="url(#m)"/><ellipse cx="${X(178)}" cy="${Y(170)+22}" rx="${W*.12}" ry="${16*z}" fill="url(#m)"/></g>
   ${STOPS.map(s=>`<circle cx="${X(s.km)}" cy="${Y(s.km)}" r="5" fill="#f7b916" stroke="#12302c" stroke-width="2"/>`).join("")}
   <g id="bike"><g id="riders"><g stroke="#12302c" stroke-linecap="round" stroke-linejoin="round" fill="none">
     ${[-15,16].map(x=>`<g transform="translate(${x} -8)"><g class="wheel"><circle r="7" stroke-width="3.5"/><path d="M-6 0H6M0-6V6" stroke-width="1.2"/></g></g>`).join("")}
     <path d="M-15-8L-6-17H6L16-8L11-25L16-27" stroke-width="3"/><path d="M-18-20H4L8-15L0-10H-7Z" fill="#c8392b" stroke="none"/>
     <path d="M0-21L3-34L13-26M0-21L6-16L4-9" stroke-width="5" stroke="#1b5f6b"/><path d="M-11-21L-9-35L1-28M-11-21L-4-16L-5-9" stroke-width="5" stroke="#f7b916"/></g>
-    <circle cx="5" cy="-41" r="5.5" fill="#f8fbfa" stroke="#12302c" stroke-width="2"/><circle cx="-8" cy="-42" r="5.5" fill="#c8392b" stroke="#12302c" stroke-width="2"/></g></g>`;
-  place(pos);
+    <circle cx="5" cy="-41" r="5.5" fill="#f8fbfa" stroke="#12302c" stroke-width="2"/><circle cx="-8" cy="-42" r="5.5" fill="#c8392b" stroke="#12302c" stroke-width="2"/></g></g><text id="altTag"></text>`;
+  place(pos); shade(sky);
 }
 const LAP = 32000;  // thời gian chạy hết cung đường (mili giây), tăng lên thì xe chạy chậm hơn
 const still = matchMedia("(prefers-reduced-motion:reduce)");
 const slope = km => Math.atan2(geo.Y(km+2)-geo.Y(km-2), geo.X(km+2)-geo.X(km-2));
 let flip = false, spin = 0, hold = 1000, trip = null, leaving = false, last = 0, onScreen = true;
+let sky = 0, shaded = -9;
+const SKY = [[0,["b9cde0","f3dfd6","fbd6a0"]],[70,["a9d3da","dcebe6","f7e7bd"]],[115,["a9d3da","e2ebe0","f9e2ad"]],[170,["b9b4d6","f1cdc0","f9b878"]]]; // bình minh, ban ngày, hoàng hôn
+function shade(km){
+  sky = shaded = km;
+  const i = Math.max(1, SKY.findIndex(k=>k[0]>=km)), [a,ca] = SKY[i-1], [b,cb] = SKY[i], t = (km-a)/(b-a);
+  ca.forEach((c,n)=>$(".hero").style.setProperty("--s"+(n+1), "rgb("+[0,2,4].map(j=>{const u=parseInt(c.substr(j,2),16), v=parseInt(cb[n].substr(j,2),16); return Math.round(u+(v-u)*t);})+")"));
+  const svg = $("#profile"), W = svg.clientWidth, H = svg.clientHeight, p = km/170;
+  $("#sun").setAttribute("transform",`translate(${W*(.14+.74*p)} ${H-34-Math.sin(Math.PI*(.08+.88*p**1.4))*(H-34)*.72})`);
+}
 function place(km){
   const {X,Y} = geo, size = innerWidth<600 ? .8 : 1.15, a = slope(km)*180/Math.PI;
   spin += Math.hypot(X(km)-X(pos), Y(km)-Y(pos)) / (7*size) * 180/Math.PI;
   pos = km;
   $("#bike").setAttribute("transform",`translate(${X(km)} ${Y(km)}) rotate(${Math.max(-42,Math.min(20,a))}) scale(${flip?-size:size} ${size})`);
   $("#riders").setAttribute("transform",`translate(0 ${Math.sin(spin/70)*.5})`);
+  const tag = $("#altTag"); tag.setAttribute("x",Math.max(34,Math.min(X(190)-10,X(km)))); tag.setAttribute("y",Y(km)-60*size);
+  tag.textContent = (Math.round(elev(km)/10)*10).toLocaleString(L()?"en-US":"vi-VN")+" m";
   document.querySelectorAll(".wheel").forEach(w=>w.setAttribute("transform",`rotate(${spin%360})`));
 }
+const show = v => { $("#bike").style.opacity = $("#altTag").style.opacity = v; };
 function tick(t){
   raf = requestAnimationFrame(tick);
-  const dt = Math.min(50, t-last); last = t;
+  const dt = Math.max(0, Math.min(250, t-last)); last = t;
+  sky += (pos-sky)*Math.min(1,dt/700); if (Math.abs(sky-shaded) > .3) shade(sky);
   if (trip) {                       // khách bấm vào một điểm dừng
     trip.t += dt; const p = Math.min(1,trip.t/trip.ms), e = p<.5 ? 2*p*p : 1-(2-2*p)**2/2;
     place(trip.from+(trip.to-trip.from)*e);
     if (p===1) { trip = null; hold = 3500; }
   } else if (hold > 0) hold -= dt;
-  else if (leaving) { leaving = false; pos = 0; place(0); $("#bike").style.opacity = 1; hold = 900; }
-  else if (pos >= 170) { leaving = true; $("#bike").style.opacity = 0; hold = 600; }
+  else if (leaving) { leaving = false; pos = 0; place(0); show(1); hold = 900; }
+  else if (pos >= 170) { leaving = true; show(0); hold = 600; }
   else {                            // tự chạy, lên dốc thì chậm lại
     flip = false; place(Math.min(170, pos + dt*170/LAP*Math.cos(slope(pos))));
     if (pos >= 170) hold = 2500;
@@ -298,8 +338,8 @@ function run(){
   if (onScreen && !still.matches) { last = performance.now(); raf = requestAnimationFrame(tick); }
 }
 function ride(to,ms){
-  leaving = false; $("#bike").style.opacity = 1; flip = to < pos;
-  if (!ms || still.matches) { flip = false; return place(to); }
+  leaving = false; show(1); flip = to < pos;
+  if (!ms || still.matches) { flip = false; place(to); return shade(to); }
   trip = {from:pos, to, ms, t:0};
 }
 function select(i,ms=1600){
